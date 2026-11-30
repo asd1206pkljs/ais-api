@@ -1,3 +1,6 @@
+> **지침 먼저 읽기:** `/home/ais/ais/instructions/README.md` (네 레포 공통 목차) → 이 레포 지침 `/home/ais/ais/instructions/ais-web/rules.md`.
+> 지침은 ais 레포 `instructions/` 한곳에서 관리한다 (ais / ais-web·ais-api / ais-exp 폴더).
+
 이 프로젝트는 FastAPI 기반의 API 서버임
 
 반도체 장비의 layout을 관리하는 프로젝트임
