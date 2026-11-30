@@ -7,6 +7,9 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRY_MINUTES: int = 60
     RATE_LIMIT_PER_MINUTE: int = 60
+    # Bind address for `python main.py` (pm2 passes --host/--port on the uvicorn command line itself).
+    API_HOST: str = "0.0.0.0"
+    API_PORT: int = 8000
     FILE_STORAGE_BASE_PATH: str = "/var/ais/files"
     EQP_MODELS_BASE_PATH: str = "/home/ais/ais-api/simulators"
     TRAIN_RESULTS_BASE_PATH: str = "/home/ais/ais-api/train_results"
@@ -76,6 +79,33 @@ class Settings(BaseSettings):
     PENDING_SIGNUP_TTL_HOURS: int = 72
     CLEANUP_INTERVAL_MINUTES: int = 60
     ENABLE_BACKGROUND_CLEANUP: bool = True
+
+    # --- distributed training: scheduler, agents, results (design doc 03 §12) ---
+    # The scheduler task assigns pending jobs to training servers. Run it in
+    # exactly one API process; assignment itself is a conditional UPDATE, so a
+    # second scheduler would be safe but wasteful.
+    ENABLE_SCHEDULER: bool = True
+    SCHEDULER_INTERVAL_SEC: int = 5
+    # A server without a heartbeat for this long is "offline" and gets no new jobs.
+    HEARTBEAT_TIMEOUT_SEC: int = 90
+    # Interval the API asks agents to heartbeat at (returned in every heartbeat).
+    HEARTBEAT_INTERVAL_SEC: int = 30
+    # Jobs on a server that stayed offline this long are re-queued (or failed).
+    SERVER_OFFLINE_REQUEUE_SEC: int = 300
+    # An assigned job the agent did not start within this window returns to pending.
+    ASSIGN_TIMEOUT_SEC: int = 300
+    JOB_MAX_ATTEMPTS: int = 3
+    DEFAULT_TRAIN_STEPS: int = 20000
+    MAX_TRAIN_STEPS: int = 10_000_000
+    VALIDATION_MAX_STEPS: int = 3000
+    # Free validate jobs a user may have queued/running at once (they cost no credit).
+    MAX_ACTIVE_VALIDATE_JOBS: int = 2
+    RESULT_UPLOAD_MAX_MB: int = 2048
+    JOB_LOG_MAX_BYTES: int = 20_971_520
+    # Refund the submission credit when a training job ends as `failed`.
+    CREDIT_REFUND_ON_FAILURE: bool = True
+    # Reject requests that did not arrive over TLS (X-Forwarded-Proto from nginx).
+    REQUIRE_HTTPS: bool = False
     EMAIL_BACKEND: str = "console"  # console | smtp
     EMAIL_FROM: str = "admin@chronoboost.io"
     CONTACT_INBOX_EMAIL: str = ""  # destination for contact-form submissions

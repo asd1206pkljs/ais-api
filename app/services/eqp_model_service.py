@@ -80,7 +80,7 @@ async def generate_eqp_model(
     eqp_name = safe_model_name(eq_config.get("equipment_name", ""), str(equipment_id))
     output_dir = model_output_dir(base, eqp_name)
 
-    gen = EqpModelGenerator(eq_config, flow_recipe_configs, process_recipe_configs)
+    gen = EqpModelGenerator(eq_config, flow_recipe_configs, process_recipe_configs, seed=str(equipment_id))
     gen.generate(output_dir)
     await audit.record(session, act.RESOURCE_GENERATED, resource_type=ResourceType.EQUIPMENT.value,
                        resource_id=equipment_id)

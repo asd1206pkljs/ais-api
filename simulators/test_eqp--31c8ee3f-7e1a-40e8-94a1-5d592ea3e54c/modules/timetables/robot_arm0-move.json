@@ -1,0 +1,258 @@
+{
+    "loadport0": {
+        "loadport1": [
+            [],
+            []
+        ],
+        "loadport2": [
+            [],
+            []
+        ],
+        "loadlock_inslot0": [
+            [],
+            []
+        ],
+        "loadlock_outslot0": [
+            [],
+            []
+        ],
+        "loadlock_inslot1": [
+            [],
+            []
+        ],
+        "loadlock_outslot1": [
+            [],
+            []
+        ],
+        "aligner0": [
+            [],
+            []
+        ]
+    },
+    "loadport1": {
+        "loadport0": [
+            [],
+            []
+        ],
+        "loadport2": [
+            [],
+            []
+        ],
+        "loadlock_inslot0": [
+            [],
+            []
+        ],
+        "loadlock_outslot0": [
+            [],
+            []
+        ],
+        "loadlock_inslot1": [
+            [],
+            []
+        ],
+        "loadlock_outslot1": [
+            [],
+            []
+        ],
+        "aligner0": [
+            [],
+            []
+        ]
+    },
+    "loadport2": {
+        "loadport0": [
+            [],
+            []
+        ],
+        "loadport1": [
+            [],
+            []
+        ],
+        "loadlock_inslot0": [
+            [],
+            []
+        ],
+        "loadlock_outslot0": [
+            [],
+            []
+        ],
+        "loadlock_inslot1": [
+            [],
+            []
+        ],
+        "loadlock_outslot1": [
+            [],
+            []
+        ],
+        "aligner0": [
+            [],
+            []
+        ]
+    },
+    "loadlock_inslot0": {
+        "loadport0": [
+            [],
+            []
+        ],
+        "loadport1": [
+            [],
+            []
+        ],
+        "loadport2": [
+            [],
+            []
+        ],
+        "loadlock_outslot0": [
+            [
+                0.0
+            ],
+            [
+                0.0
+            ]
+        ],
+        "loadlock_inslot1": [
+            [],
+            []
+        ],
+        "loadlock_outslot1": [
+            [],
+            []
+        ],
+        "aligner0": [
+            [],
+            []
+        ]
+    },
+    "loadlock_outslot0": {
+        "loadport0": [
+            [],
+            []
+        ],
+        "loadport1": [
+            [],
+            []
+        ],
+        "loadport2": [
+            [],
+            []
+        ],
+        "loadlock_inslot0": [
+            [
+                0.0
+            ],
+            [
+                0.0
+            ]
+        ],
+        "loadlock_inslot1": [
+            [],
+            []
+        ],
+        "loadlock_outslot1": [
+            [],
+            []
+        ],
+        "aligner0": [
+            [],
+            []
+        ]
+    },
+    "loadlock_inslot1": {
+        "loadport0": [
+            [],
+            []
+        ],
+        "loadport1": [
+            [],
+            []
+        ],
+        "loadport2": [
+            [],
+            []
+        ],
+        "loadlock_inslot0": [
+            [],
+            []
+        ],
+        "loadlock_outslot0": [
+            [],
+            []
+        ],
+        "loadlock_outslot1": [
+            [
+                0.0
+            ],
+            [
+                0.0
+            ]
+        ],
+        "aligner0": [
+            [],
+            []
+        ]
+    },
+    "loadlock_outslot1": {
+        "loadport0": [
+            [],
+            []
+        ],
+        "loadport1": [
+            [],
+            []
+        ],
+        "loadport2": [
+            [],
+            []
+        ],
+        "loadlock_inslot0": [
+            [],
+            []
+        ],
+        "loadlock_outslot0": [
+            [],
+            []
+        ],
+        "loadlock_inslot1": [
+            [
+                0.0
+            ],
+            [
+                0.0
+            ]
+        ],
+        "aligner0": [
+            [],
+            []
+        ]
+    },
+    "aligner0": {
+        "loadport0": [
+            [],
+            []
+        ],
+        "loadport1": [
+            [],
+            []
+        ],
+        "loadport2": [
+            [],
+            []
+        ],
+        "loadlock_inslot0": [
+            [],
+            []
+        ],
+        "loadlock_outslot0": [
+            [],
+            []
+        ],
+        "loadlock_inslot1": [
+            [],
+            []
+        ],
+        "loadlock_outslot1": [
+            [],
+            []
+        ]
+    }
+}

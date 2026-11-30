@@ -7,8 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_current_user, get_db, get_internal_or_user
 from app.middleware import limiter
+from app.repositories.job_repository import JobRepository
 from app.repositories.simulator_repository import SimulatorRepository
 from app.schemas.common import APIResponse
+from app.schemas.job import JobRead, SimulatorValidationRead, ValidateRequest
 from app.schemas.simulator import (
     SimulatorAccessUserRequest,
     SimulatorCreate,
@@ -17,6 +19,7 @@ from app.schemas.simulator import (
 )
 from app.schemas.simulator_config import SimulatorConfig
 from app.schemas.user import UserRead
+from app.services.job_service import JobService
 from app.services.simulator_service import SimulatorService
 
 router = APIRouter(prefix="/simulators", tags=["simulators"])
@@ -142,6 +145,34 @@ async def bundle_simulator(
         media_type="application/gzip",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.post("/{simulator_id}/validate", response_model=APIResponse[JobRead])
+@limiter.limit("10/minute")
+async def validate_simulator(
+    request: Request,
+    simulator_id: uuid.UUID,
+    body: ValidateRequest | None = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserRead = Depends(get_current_user),
+):
+    """Queue a free kind=validate job: a short random-policy test run that
+    reports deadlocks and throughput (design doc 03 §10)."""
+    steps = body.steps if body else None
+    job = await JobService(JobRepository()).create_validate(db, current_user.user_id, simulator_id, steps)
+    return APIResponse.ok(job)
+
+
+@router.get("/{simulator_id}/validation", response_model=APIResponse[SimulatorValidationRead])
+@limiter.limit("60/minute")
+async def get_simulator_validation(
+    request: Request,
+    simulator_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserRead = Depends(get_current_user),
+):
+    """The caller's most recent validate job on this simulator and its result."""
+    return APIResponse.ok(await JobService(JobRepository()).latest_validation(db, simulator_id, current_user.user_id))
 
 
 @router.get("/{simulator_id}/config", response_model=APIResponse[SimulatorConfig])

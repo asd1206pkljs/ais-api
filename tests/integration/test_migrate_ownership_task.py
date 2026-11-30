@@ -3,7 +3,7 @@ import pytest
 from sqlalchemy import text
 
 from app.tasks.migrate_ownership import OwnershipMigration
-from tests.conftest import bearer, make_user
+from tests.conftest import bearer, create_module_set, equipment_config, make_user
 
 
 @pytest.mark.asyncio
@@ -11,12 +11,11 @@ async def test_migration_relinks_children_and_reports_orphans(client, db_session
     me = bearer(test_user)
     pr = (await client.post("/process-recipes", headers=me, json={"process_recipe_name": "P"})).json()["data"]
     fr = (await client.post("/flow-recipes", headers=me, json={"flow_recipe_name": "F"})).json()["data"]
-    mod = (await client.post("/modules", headers=me, json={"module_name": "M", "module_type": "robot"})).json()["data"]
+    ids = await create_module_set(client, me)
+    mod = {"module_id": ids["r1"]}
     eq = (await client.post("/equipment", headers=me, json={"equipment_name": "E"})).json()["data"]
-    res = await client.put(f"/equipment/{eq['equipment_id']}/config", headers=me, json={
-        "equipment_name": "E", "cluster_type": "single_cluster",
-        "modules": [{"module_id": mod["module_id"], "cluster": ["efem"]}], "timetables": {},
-        "flow_recipe_ids": [fr["flow_recipe_id"], "junk"], "process_recipe_ids": [pr["process_recipe_id"]]})
+    res = await client.put(f"/equipment/{eq['equipment_id']}/config", headers=me, json=equipment_config(
+        "E", ids, flow_recipe_ids=[fr["flow_recipe_id"], "junk"], process_recipe_ids=[pr["process_recipe_id"]]))
     assert res.status_code == 200, res.text
     orphan = (await client.post("/process-recipes", headers=me, json={"process_recipe_name": "Orphan"})).json()["data"]
 
@@ -33,8 +32,10 @@ async def test_migration_relinks_children_and_reports_orphans(client, db_session
 
     report = await OwnershipMigration().run(db_session)
     assert report.flow_recipes_linked >= 1 and report.process_recipes_linked >= 1 and report.modules_linked >= 1
-    assert report.orphan_process_recipes == [orphan["process_recipe_id"]]
-    assert report.orphan_flow_recipes == [] and report.orphan_modules == []
+    # Other tests leave unlinked rows in the shared database, so assert on this test's rows.
+    assert orphan["process_recipe_id"] in report.orphan_process_recipes
+    assert pr["process_recipe_id"] not in report.orphan_process_recipes
+    assert fr["flow_recipe_id"] not in report.orphan_flow_recipes and mod["module_id"] not in report.orphan_modules
     row = (await db_session.execute(text("SELECT owner_id::text, equipment_id::text FROM modules WHERE module_id = :id"),
                                     {"id": mod["module_id"]})).one()
     assert row == (str(test_user.user_id), eq["equipment_id"])

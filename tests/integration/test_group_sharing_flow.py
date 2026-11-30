@@ -3,15 +3,18 @@ import pytest
 
 from app.config import settings
 from app.services.crypto import is_encrypted
-from tests.conftest import bearer, make_user
-
-CONFIG = {"equipment_name": "E1", "cluster_type": "single_cluster", "modules": [], "timetables": {}}
+from tests.conftest import bearer, create_module_set, equipment_config, make_user
 
 
 async def _create_equipment(client, headers, name="E1"):
     res = await client.post("/equipment", headers=headers, json={"equipment_name": name})
     assert res.status_code == 200, res.text
     return res.json()["data"]
+
+
+async def _config(client, headers, name="E1") -> dict:
+    """A valid single-cluster layout whose modules belong to `headers`' user."""
+    return equipment_config(name, await create_module_set(client, headers))
 
 
 @pytest.mark.asyncio
@@ -27,9 +30,10 @@ async def test_other_users_cannot_see_my_equipment(client, test_user, other_user
         assert is_encrypted(f.read())
 
     eid = eq["equipment_id"]
+    config = await _config(client, me)
     assert (await client.get(f"/equipment/{eid}", headers=other)).status_code == 403
     assert (await client.get(f"/equipment/{eid}/config", headers=other)).status_code == 403
-    assert (await client.put(f"/equipment/{eid}/config", headers=other, json=CONFIG)).status_code == 403
+    assert (await client.put(f"/equipment/{eid}/config", headers=other, json=config)).status_code == 403
     assert (await client.post(f"/equipment/{eid}/copy", headers=other, json={"equipment_name": "x"})).status_code == 403
     listed = (await client.get("/equipment", headers=other)).json()["data"]
     assert all(e["equipment_id"] != eid for e in listed)
@@ -40,6 +44,7 @@ async def test_other_users_cannot_see_my_equipment(client, test_user, other_user
 async def test_share_with_user_by_email_view_then_edit(client, test_user, other_user):
     me, other = bearer(test_user), bearer(other_user)
     eid = (await _create_equipment(client, me))["equipment_id"]
+    config = await _config(client, me)
 
     res = await client.post(f"/shares/equipment/{eid}", headers=me, json={
         "principal_type": "user", "email": other_user.user_email.upper(), "permission": "view"})
@@ -48,7 +53,7 @@ async def test_share_with_user_by_email_view_then_edit(client, test_user, other_
     assert share["principal_label"] == other_user.user_email and share["permission"] == "view"
 
     assert (await client.get(f"/equipment/{eid}/config", headers=other)).status_code == 200
-    assert (await client.put(f"/equipment/{eid}/config", headers=other, json=CONFIG)).status_code == 403
+    assert (await client.put(f"/equipment/{eid}/config", headers=other, json=config)).status_code == 403
     assert (await client.delete(f"/equipment/{eid}", headers=other)).status_code == 403
     listed = (await client.get("/equipment", headers=other)).json()["data"]
     mine = next(e for e in listed if e["equipment_id"] == eid)
@@ -57,7 +62,7 @@ async def test_share_with_user_by_email_view_then_edit(client, test_user, other_
     res = await client.post(f"/shares/equipment/{eid}", headers=me, json={
         "principal_type": "user", "user_id": str(other_user.user_id), "permission": "edit"})
     assert res.status_code == 200
-    assert (await client.put(f"/equipment/{eid}/config", headers=other, json=CONFIG)).status_code == 200
+    assert (await client.put(f"/equipment/{eid}/config", headers=other, json=config)).status_code == 200
 
     shares = (await client.get(f"/shares/equipment/{eid}", headers=me)).json()["data"]
     assert len(shares) == 1 and shares[0]["permission"] == "edit"
@@ -81,7 +86,8 @@ async def test_legacy_viewer_editor_endpoints_still_work(client, test_user, othe
     uid = str(other_user.user_id)
     res = await client.post(f"/equipment/{eid}/editors", headers=me, json={"user_id": uid})
     assert res.status_code == 200 and uid in res.json()["data"]["editors"]
-    assert (await client.put(f"/equipment/{eid}/config", headers=other, json=CONFIG)).status_code == 200
+    config = await _config(client, me)
+    assert (await client.put(f"/equipment/{eid}/config", headers=other, json=config)).status_code == 200
     res = await client.delete(f"/equipment/{eid}/editors/{uid}", headers=me)
     assert uid in res.json()["data"]["viewers"] and uid not in res.json()["data"]["editors"]
     res = await client.delete(f"/equipment/{eid}/viewers/{uid}", headers=me)

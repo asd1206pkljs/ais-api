@@ -151,3 +151,29 @@ Full design + deploy procedure: `docs/SECURITY_MODEL.md`. Short version for anyo
 - Migration `a7c3e1d9f204` + `python -m app.tasks.migrate_ownership` + `python -m app.tasks.encrypt_files` move existing data over.
 - Contracts that must stay: `/jobs/admin/*` and `/simulators/{id}/bundle` for the training launcher (`JobAdminRead` keeps
   `result_path`/`user_email`), and the `--AUTO-<job_id>` experiment folder naming.
+
+## Distributed training: scheduler, agents, results (2026-10, 과업지시서 B/C; design doc 03)
+
+Contract: `/home/ais/ais/deliverables/03_분산구조_작업할당_설계서.md` (endpoints, states, fields are frozen there).
+
+- Tables: `training_servers` (registry, `api_key_hash` = sha256 hex only), `job_events` (append-only lifecycle), new
+  scheduling columns on `jobs` (`kind`, `priority`, `train_steps`, `required_gpu`, `assigned_server_id`,
+  `pinned_server_id`, `attempt`, `max_attempts`, `cancel_requested`, `progress`, `error_message`, timestamps).
+  Migration `b8d4e2f1a9c3`. `exp_servers` (exp-web SSH registry) is unrelated and untouched.
+- `JobStatus`: pending → assigned → training → complete | failed | cancelled (`paused` is legacy only).
+- Auth: agents send `X-Server-Id` + `X-Server-Key` (`require_server`, audit actor `server:<name>`); `/jobs/admin/*`
+  and `/simulators/{id}/bundle` keep the shared `X-Api-Key` for the legacy launcher / exp_web.
+- Layering: `routers/agent.py` → `services/agent_service.py`; `routers/admin_servers.py` → `services/server_service.py`;
+  `routers/admin_jobs.py` → `services/job_service.py` (admin_*). State changes (cancel / finish / retry / requeue,
+  refund rule, notifications, events) live only in `services/job_transition_service.py`; the scheduler
+  (`services/scheduler_service.py`, started from `main.lifespan` when `ENABLE_SCHEDULER`) applies the pure rules of
+  `services/scheduler_rules.py` with conditional UPDATEs (`job_status='pending'`), so several API processes are safe.
+- Results: agents upload a tar.gz (multipart field `file`) that `services/result_upload_service.py` unpacks into
+  `TRAIN_RESULTS_BASE_PATH/<job_id>` (absolute paths, `..`, links rejected; `RESULT_UPLOAD_MAX_MB`); agent logs go to
+  `<result_path>/logs/agent.log` capped at `JOB_LOG_MAX_BYTES`. Users only ever see `assigned_server_name`.
+- Config validation (design doc 02 §2) is enforced on every config PUT (equipment / process recipe / flow recipe /
+  simulator) by the pure rules in `services/config_validation.py`; failures are 422 with
+  `{"success": false, "error": "<summary>", "errors": [{"field", "message"}]}` (`ValidationError(message, errors)`).
+- Tests: `tests/integration/test_agent_flow.py` drives the whole flow with `Scheduler().tick()` called directly
+  (`ENABLE_SCHEDULER=false` in conftest); `tests/conftest.py` has `build_equipment` / `build_simulator` builders that
+  satisfy the validation rules.

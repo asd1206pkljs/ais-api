@@ -55,13 +55,18 @@ def sharing():
 
 
 @pytest.fixture
-def service(repo, storage, access, sharing):
+def validator():
+    return MagicMock(return_value=[])
+
+
+@pytest.fixture
+def service(repo, storage, access, sharing, validator):
     children = []
     for _ in range(3):
         r = AsyncMock()
         r.find_by_ids.return_value = []
         children.append(r)
-    return EquipmentService(repo, storage, *children, access, sharing, AsyncMock())
+    return EquipmentService(repo, storage, *children, access, sharing, AsyncMock(), validator=validator)
 
 
 @pytest.fixture
@@ -134,6 +139,36 @@ async def test_update_config_requires_edit_and_links_children(service, repo, sto
     flow_args = service._flow_repo.sync_equipment_link.call_args[0]
     assert flow_args[1] == eq.equipment_id and len(flow_args[2]) == 1 and flow_args[3] == eq.owner_id
     service._module_repo.sync_equipment_link.assert_awaited_once_with(session, eq.equipment_id, [], eq.owner_id)
+
+
+@pytest.mark.asyncio
+async def test_update_config_runs_layout_rules_with_db_module_types(service, repo, storage, access, validator, session):
+    """02 §2.1 rules run on every config save; blank module_type is filled from the modules table."""
+    from app.exceptions import ValidationError
+    from app.services.config_validation import Issue
+
+    eq = _make_equipment()
+    repo.find_by_id.return_value = eq
+    access.can_edit.return_value = True
+    service._module_repo.find_by_ids.return_value = [MagicMock(module_id=7, module_type="buffer", owner_id=eq.owner_id,
+                                                               equipment_id=None)]
+    config = EquipmentConfig(equipment_name="E", cluster_type="single_cluster",
+                             modules=[{"module_id": 7, "cluster": ["vacuum_cluster_1", "vacuum_cluster_2"]}])
+    validator.return_value = [Issue("modules[0].cluster", "buffer is not allowed in a single-cluster equipment")]
+    with pytest.raises(ValidationError) as excinfo:
+        await service.update_config(session, eq.equipment_id, uuid.uuid4(), config)
+    assert excinfo.value.errors == [{"field": "modules[0].cluster",
+                                     "message": "buffer is not allowed in a single-cluster equipment"}]
+    validator.assert_called_once_with(config.model_dump(), {7: "buffer"})
+    storage.write_json.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_create_writes_requested_cluster_type(service, repo, storage, session):
+    owner_id = uuid.uuid4()
+    repo.create.return_value = _make_equipment(owner_id=owner_id)
+    await service.create(session, owner_id, EquipmentCreate(equipment_name="Dual", cluster_type="dual_cluster"))
+    assert storage.write_json.call_args[0][1]["cluster_type"] == "dual_cluster"
 
 
 @pytest.mark.asyncio

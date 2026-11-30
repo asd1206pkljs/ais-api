@@ -1,0 +1,352 @@
+{
+    "loadport0": {
+        "loadport1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "aligner0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_inslot0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_inslot1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ]
+    },
+    "loadport1": {
+        "loadport0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "aligner0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_inslot0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_inslot1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ]
+    },
+    "aligner0": {
+        "loadport0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadport1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_inslot0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_inslot1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ]
+    },
+    "loadlock_inslot0": {
+        "loadport0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadport1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "aligner0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot0": [
+            [
+                0.0
+            ],
+            [
+                0.0
+            ]
+        ],
+        "loadlock_inslot1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ]
+    },
+    "loadlock_outslot0": {
+        "loadport0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadport1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "aligner0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_inslot0": [
+            [
+                0.0
+            ],
+            [
+                0.0
+            ]
+        ],
+        "loadlock_inslot1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ]
+    },
+    "loadlock_inslot1": {
+        "loadport0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadport1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "aligner0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_inslot0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot1": [
+            [
+                0.0
+            ],
+            [
+                0.0
+            ]
+        ]
+    },
+    "loadlock_outslot1": {
+        "loadport0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadport1": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "aligner0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_inslot0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_outslot0": [
+            [
+                3.0
+            ],
+            [
+                3.0
+            ]
+        ],
+        "loadlock_inslot1": [
+            [
+                0.0
+            ],
+            [
+                0.0
+            ]
+        ]
+    }
+}

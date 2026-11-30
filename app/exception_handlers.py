@@ -17,16 +17,37 @@ from app.exceptions import (
     EmailNotVerifiedError,
     InsufficientCreditsError,
     NotFoundError,
+    PayloadTooLargeError,
     ValidationError,
 )
 
 
+def loc_to_field(loc) -> str:
+    """Pydantic loc tuple -> contract field path: ('body','modules',3,'cluster') -> 'modules[3].cluster'."""
+    parts = [p for p in loc]
+    if parts and parts[0] == "body":
+        parts = parts[1:]
+    out = ""
+    for part in parts:
+        if isinstance(part, int):
+            out += f"[{part}]"
+        else:
+            out += ("." if out else "") + str(part)
+    return out or "body"
+
+
 def _make_response(
-    request: Request, status: int, error: str, headers: dict[str, str] | None = None
+    request: Request,
+    status: int,
+    error: str,
+    headers: dict[str, str] | None = None,
+    errors: list[dict] | None = None,
 ) -> JSONResponse:
+    """Error envelope. `errors` is the structured per-field list (422 only):
+    {"success": false, "error": "<summary>", "errors": [{"field", "message"}]}."""
     response = JSONResponse(
         status_code=status,
-        content={"success": False, "data": None, "error": error, "metadata": None},
+        content={"success": False, "data": None, "error": error, "errors": errors or None, "metadata": None},
         headers=headers,
     )
     origin = request.headers.get("origin", "")
@@ -73,7 +94,11 @@ def setup_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(ValidationError)
     async def validation_handler(request: Request, exc: ValidationError):
-        return _make_response(request, 422, str(exc))
+        return _make_response(request, 422, str(exc), errors=exc.errors or None)
+
+    @app.exception_handler(PayloadTooLargeError)
+    async def payload_too_large_handler(request: Request, exc: PayloadTooLargeError):
+        return _make_response(request, 413, str(exc))
 
     @app.exception_handler(InsufficientCreditsError)
     async def insufficient_credits_handler(request: Request, exc: InsufficientCreditsError):
@@ -81,10 +106,9 @@ def setup_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def request_validation_handler(request: Request, exc: RequestValidationError):
-        errors = "; ".join(
-            f"{'.'.join(str(l) for l in e['loc'])}: {e['msg']}" for e in exc.errors()
-        )
-        return _make_response(request, 422, errors)
+        errors = [{"field": loc_to_field(e["loc"]), "message": e["msg"]} for e in exc.errors()]
+        summary = "; ".join(f"{e['field']}: {e['message']}" for e in errors)
+        return _make_response(request, 422, summary or "Invalid request", errors=errors)
 
     @app.exception_handler(Exception)
     async def internal_error_handler(request: Request, exc: Exception):

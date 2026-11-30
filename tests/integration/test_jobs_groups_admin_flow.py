@@ -1,6 +1,7 @@
 """Job lifecycle (user + training-server side) and group/admin management endpoints."""
 import pytest
 
+from app.config import settings
 from tests.conftest import bearer, make_user
 
 INTERNAL = {"X-Api-Key": "test-internal-key"}
@@ -20,15 +21,29 @@ async def test_job_cancel_resume_delete_and_training_server_endpoints(client, db
     job = await _job(client, me)
     jid = job["job_id"]
     assert (await client.get("/users/me", headers=me)).json()["data"]["user_credits"] == 2
+    assert job["job_status"] == "pending" and job["kind"] == "train" and job["attempt"] == 1
+    assert job["train_steps"] == settings.DEFAULT_TRAIN_STEPS and job["assigned_server_name"] is None
+    assert "result_path" not in job and "assigned_server_id" not in job
     listed = (await client.get("/jobs", headers=me)).json()
     assert listed["data"][0]["job_id"] == jid and listed["metadata"]["total"] == 1
 
-    # user pauses, changes mind, resumes
-    assert (await client.post(f"/jobs/{jid}/request-cancel", headers=me)).json()["data"]["paused"] is True
-    assert (await client.post(f"/jobs/{jid}/resume", headers=me)).json()["data"]["resumed"] is True
+    # cancelling before execution ends the job and refunds at once; the legacy alias behaves the same
+    res = await client.post(f"/jobs/{jid}/request-cancel", headers=me)
+    assert res.json()["data"] == {"job_status": "cancelled", "cancel_requested": False, "refunded": True}
+    assert (await client.get("/users/me", headers=me)).json()["data"]["user_credits"] == 3
+    assert (await client.post(f"/jobs/{jid}/resume", headers=me)).json()["data"]["resumed"] is False
     assert (await client.put(f"/jobs/{jid}", headers=me, json={"job_name": "J2"})).json()["data"]["job_name"] == "J2"
+    events = (await client.get(f"/jobs/{jid}/events", headers=me)).json()["data"]
+    assert [e["event"] for e in events] == ["cancelled", "created"] and events[0]["actor_type"] == "user"
+    # deleting an already-refunded job does not refund twice
+    res = await client.delete(f"/jobs/{jid}", headers=me)
+    assert res.json()["data"] == {"refunded": False, "previous_status": "cancelled"}
+    assert (await client.get("/users/me", headers=me)).json()["data"]["user_credits"] == 3
+    assert (await client.get(f"/jobs/{jid}", headers=me)).status_code == 404
 
-    # training server picks it up
+    # legacy training-server flow (X-Api-Key) still claims pending jobs
+    job2 = await _job(client, me)
+    jid = job2["job_id"]
     assert (await client.get("/jobs/admin/by-status", headers=me)).status_code == 401  # JWT is not an API key
     res = await client.get("/jobs/admin/by-status", headers=INTERNAL, params={"statuses": "pending"})
     assert res.status_code == 200 and any(j["job_id"] == jid for j in res.json()["data"])
@@ -36,19 +51,15 @@ async def test_job_cancel_resume_delete_and_training_server_endpoints(client, db
     assert res.json()["data"]["user_email"] == user.user_email and res.json()["data"]["result_path"]
     assert (await client.post(f"/jobs/admin/{jid}/claim", headers=INTERNAL, json={"claimed_by": "srv-1"})).status_code == 200
     assert (await client.post(f"/jobs/admin/{jid}/claim", headers=INTERNAL, json={"claimed_by": "srv-2"})).status_code == 409
-    # once training, a cancel request no longer pauses and deleting does not refund
-    assert (await client.post(f"/jobs/{jid}/request-cancel", headers=me)).json()["data"]["paused"] is False
+    # once training, cancel only flags the job (no refund) and deleting does not refund
+    res = await client.post(f"/jobs/{jid}/cancel", headers=me)
+    assert res.json()["data"] == {"job_status": "training", "cancel_requested": True, "refunded": False}
+    assert (await client.get(f"/jobs/{jid}", headers=me)).json()["data"]["cancel_requested"] is True
     res = await client.patch(f"/jobs/admin/{jid}/status", headers=INTERNAL, json={"job_status": "complete"})
     assert res.json()["data"]["job_status"] == "complete"
     res = await client.delete(f"/jobs/{jid}", headers=me)
     assert res.json()["data"] == {"refunded": False, "previous_status": "complete"}
-
-    # a pending job deleted after cancel is refunded
-    job2 = await _job(client, me)
-    await client.post(f"/jobs/{job2['job_id']}/request-cancel", headers=me)
-    assert (await client.delete(f"/jobs/{job2['job_id']}", headers=me)).json()["data"]["refunded"] is True
     assert (await client.get("/users/me", headers=me)).json()["data"]["user_credits"] == 2
-    assert (await client.get(f"/jobs/{job2['job_id']}", headers=me)).status_code == 404
 
 
 @pytest.mark.asyncio

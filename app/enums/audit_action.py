@@ -50,3 +50,20 @@ JOB_CANCEL_REQUESTED = "job.cancel_requested"
 JOB_RESUMED = "job.resumed"
 JOB_DELETED = "job.deleted"
 JOB_STATUS_CHANGED = "job.status_changed"
+
+# distributed training: jobs (agent / scheduler / admin)
+JOB_ASSIGNED = "job.assigned"
+JOB_STARTED = "job.started"
+JOB_FINISHED = "job.finished"
+JOB_CANCELLED = "job.cancelled"
+JOB_REQUEUED = "job.requeued"
+JOB_RESULTS_UPLOADED = "job.results_uploaded"
+JOB_PRIORITY_CHANGED = "job.priority_changed"
+JOB_PINNED = "job.pinned"
+JOB_MAX_ATTEMPTS_CHANGED = "job.max_attempts_changed"
+
+# training servers (admin)
+SERVER_CREATED = "server.created"
+SERVER_UPDATED = "server.updated"
+SERVER_DELETED = "server.deleted"
+SERVER_KEY_ROTATED = "server.key_rotated"

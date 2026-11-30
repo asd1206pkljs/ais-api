@@ -104,3 +104,21 @@ def notify_user_account_disabled(to_email: str) -> None:
         "Your ChronoBoost account has been disabled by an administrator. "
         "Contact support if you believe this is a mistake.",
     )
+
+
+_JOB_VERDICT = {"complete": "completed", "failed": "failed", "cancelled": "was cancelled"}
+
+
+def notify_job_finished(
+    to_email: str, *, job_id: int, job_name: str, status: str, error_message: str | None = None,
+    refunded: bool = False,
+) -> None:
+    """Owner notification when a job reaches complete / failed / cancelled."""
+    verdict = _JOB_VERDICT.get(status, status)
+    body = f"Your job #{job_id} '{job_name}' {verdict}."
+    if error_message:
+        body += f"\n\nError: {error_message}"
+    if refunded:
+        body += "\n\nThe submission credit has been refunded to your account."
+    body += "\n\nOpen the job page to see the results and logs."
+    _safe_send(to_email, f"[ChronoBoost] Job #{job_id} {verdict}", body)

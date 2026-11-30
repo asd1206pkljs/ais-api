@@ -20,6 +20,7 @@ from app.schemas.simulator import SimulatorCreate, SimulatorRead, SimulatorUpdat
 from app.schemas.simulator_config import SimulatorConfig
 from app.services.access import AccessPolicy, access_policy
 from app.services.audit_service import AuditService, audit
+from app.services.config_validation import raise_if_invalid, validate_simulator_config
 from app.services.eqp_model_generator import EqpModelGenerator
 from app.services.file_storage_service import FileStorageService, file_storage
 from app.services.model_paths import model_output_dir, safe_model_name
@@ -36,12 +37,14 @@ class SimulatorService:
         access: AccessPolicy = access_policy,
         sharing: SharingService | None = None,
         audit_svc: AuditService = audit,
+        validator=validate_simulator_config,
     ):
         self._repo = repo
         self._storage = storage
         self._access = access
         self._sharing = sharing or SharingService(access=access, audit_svc=audit_svc)
         self._audit = audit_svc
+        self._validator = validator
 
     # --- helpers ---------------------------------------------------------------
 
@@ -170,7 +173,10 @@ class SimulatorService:
         simulator = await self._load(session, simulator_id)
         if not await self._can_edit(session, simulator, user_id):
             raise AuthorizationError()
-        self._storage.write_json(simulator.simulator_path, config.model_dump())
+        cfg = config.model_dump()
+        raise_if_invalid(await self._config_issues(session, simulator, cfg, user_id),
+                         "Simulator configuration is invalid")
+        self._storage.write_json(simulator.simulator_path, cfg)
         await self._audit.record(session, act.RESOURCE_UPDATED, resource_type=RTYPE, resource_id=simulator_id,
                                  details={"part": "config"})
         return config
@@ -188,6 +194,41 @@ class SimulatorService:
         await self._audit.record(session, act.RESOURCE_UPDATED, resource_type=RTYPE, resource_id=simulator_id,
                                  details=changes)
         return await self._read(session, updated, user_id)
+
+    async def _config_issues(self, session: AsyncSession, simulator: Simulator, cfg: dict, user_id: uuid.UUID) -> list:
+        """Design doc 02 §2.3: resolve the equipment layout and the selected flow /
+        process recipe configs, then run the pure rules. Without an equipment
+        only value formats can be checked."""
+        if simulator.equipment_id is None:
+            return self._validator(cfg, equipment=None, flow_recipes={}, process_recipes={})
+        equipment = await EquipmentRepository().find_by_id(session, simulator.equipment_id)
+        if equipment is None or equipment.save_status == "deleted":
+            return self._validator(cfg, equipment=None, flow_recipes={}, process_recipes={})
+        eq_config = self._storage.read_json(equipment.equipment_configuration_file_path)
+        fr_repo, pr_repo = FlowRecipeRepository(), ProcessRecipeRepository()
+        flows: dict[str, dict] = {}
+        for fid in cfg.get("selected_flow_recipe_ids", []):
+            if fid not in eq_config.get("flow_recipe_ids", []):
+                continue
+            try:
+                row = await fr_repo.find_by_id(session, uuid.UUID(str(fid)))
+            except ValueError:
+                continue
+            if row is not None and await self._may_read(session, ResourceType.FLOW_RECIPE.value, row.flow_recipe_id, row, user_id):
+                flows[str(fid)] = self._storage.read_json(row.flow_recipe_path)
+        recipes: dict[str, dict] = {}
+        for flow in flows.values():
+            for step in flow.get("process_recipe_steps", []):
+                pr_id = str(step.get("process_recipe_id"))
+                if pr_id in recipes:
+                    continue
+                try:
+                    row = await pr_repo.find_by_id(session, uuid.UUID(pr_id))
+                except ValueError:
+                    continue
+                if row is not None and await self._may_read(session, ResourceType.PROCESS_RECIPE.value, row.process_recipe_id, row, user_id):
+                    recipes[pr_id] = self._storage.read_json(row.process_recipe_path)
+        return self._validator(cfg, equipment=eq_config, flow_recipes=flows, process_recipes=recipes)
 
     async def _may_read(self, session: AsyncSession, rtype: str, rid, row, user_id: uuid.UUID) -> bool:
         """Recipes referenced by the equipment config still get their own check,
@@ -270,7 +311,8 @@ class SimulatorService:
         eqp_name = safe_model_name(eq_config.get("equipment_name", ""), str(simulator.equipment_id))
         output_dir = model_output_dir(base, f"{eqp_name}--{simulator_id}")
 
-        gen = EqpModelGenerator(eq_config, flow_recipe_configs, process_recipe_configs)
+        # Seeded with the simulator id: the same simulator always yields the same lot_history.
+        gen = EqpModelGenerator(eq_config, flow_recipe_configs, process_recipe_configs, seed=str(simulator_id))
         gen.generate(output_dir)
         await self._audit.record(session, act.RESOURCE_GENERATED, resource_type=RTYPE, resource_id=simulator_id)
         return output_dir

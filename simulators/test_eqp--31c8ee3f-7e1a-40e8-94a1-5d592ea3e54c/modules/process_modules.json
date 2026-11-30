@@ -1,0 +1,38 @@
+[
+    {
+        "name": "process_module0",
+        "display_name": "Process Module #1",
+        "module_id": 0,
+        "module_type": "process_module",
+        "transfer_module": "vtm0",
+        "door_open_timetable": "modules/timetables/process_module0-door_open.json",
+        "door_close_timetable": "modules/timetables/process_module0-door_close.json"
+    },
+    {
+        "name": "process_module1",
+        "display_name": "Process Module #2",
+        "module_id": 1,
+        "module_type": "process_module",
+        "transfer_module": "vtm0",
+        "door_open_timetable": "modules/timetables/process_module1-door_open.json",
+        "door_close_timetable": "modules/timetables/process_module1-door_close.json"
+    },
+    {
+        "name": "process_module2",
+        "display_name": "Process Module #3",
+        "module_id": 2,
+        "module_type": "process_module",
+        "transfer_module": "vtm0",
+        "door_open_timetable": "modules/timetables/process_module2-door_open.json",
+        "door_close_timetable": "modules/timetables/process_module2-door_close.json"
+    },
+    {
+        "name": "process_module3",
+        "display_name": "Process Module #4",
+        "module_id": 3,
+        "module_type": "process_module",
+        "transfer_module": "vtm0",
+        "door_open_timetable": "modules/timetables/process_module3-door_open.json",
+        "door_close_timetable": "modules/timetables/process_module3-door_close.json"
+    }
+]

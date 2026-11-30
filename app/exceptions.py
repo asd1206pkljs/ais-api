@@ -21,7 +21,18 @@ class ConflictError(Exception):
 
 
 class ValidationError(Exception):
-    def __init__(self, message: str):
+    """422. `errors` carries the structured per-field list of design doc 02 §2:
+    [{"field": "<path>", "message": "<text>"}, ...]; `message` is the summary."""
+
+    def __init__(self, message: str, errors: list[dict] | None = None):
+        self.errors: list[dict] = list(errors or [])
+        super().__init__(message)
+
+
+class PayloadTooLargeError(Exception):
+    """413: request body over the limit for its endpoint."""
+
+    def __init__(self, message: str = "Request body too large"):
         super().__init__(message)
 
 

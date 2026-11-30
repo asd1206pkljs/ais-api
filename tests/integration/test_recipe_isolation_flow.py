@@ -4,7 +4,7 @@ import uuid
 
 import pytest
 
-from tests.conftest import bearer, make_user
+from tests.conftest import bearer, create_module_set, equipment_config, make_user
 
 
 @pytest.mark.asyncio
@@ -32,10 +32,11 @@ async def test_recipes_and_modules_follow_equipment_access(client, test_user, ot
 
     eq = (await client.post("/equipment", headers=me, json={"equipment_name": "E"})).json()["data"]
     eid = eq["equipment_id"]
-    res = await client.put(f"/equipment/{eid}/config", headers=me, json={
-        "equipment_name": "E", "cluster_type": "single_cluster",
-        "modules": [{"module_id": mod["module_id"], "cluster": ["a"]}], "timetables": {},
-        "flow_recipe_ids": [fr["flow_recipe_id"]], "process_recipe_ids": [pr["process_recipe_id"]]})
+    ids = {**await create_module_set(client, me), "pm": mod["module_id"]}
+    cfg = equipment_config("E", ids, flow_recipe_ids=[fr["flow_recipe_id"]], process_recipe_ids=[pr["process_recipe_id"]])
+    # Entries may omit module_type: the server fills it from the modules table.
+    cfg["modules"] = [{k: v for k, v in m.items() if k != "module_type"} for m in cfg["modules"]]
+    res = await client.put(f"/equipment/{eid}/config", headers=me, json=cfg)
     assert res.status_code == 200, res.text
     assert (await client.get(f"/modules/{mod['module_id']}", headers=me)).json()["data"]["equipment_id"] == eid
 
@@ -47,17 +48,23 @@ async def test_recipes_and_modules_follow_equipment_access(client, test_user, ot
     assert (await client.get(f"/flow-recipes/{fr['flow_recipe_id']}", headers=other)).status_code == 200
     assert (await client.get(f"/modules/{mod['module_id']}", headers=other)).status_code == 200
     assert len((await client.get("/process-recipes", headers=other)).json()["data"]) == 1
-    res = await client.put(f"/process-recipes/{pr['process_recipe_id']}/config", headers=other,
-                           json={"process_recipe_name": "P2", "user_added_process_modules": [], "process_time": {}})
+    pr_cfg = {"process_recipe_name": "P2", "user_added_process_modules": [mod["module_id"]], "process_time": {}}
+    res = await client.put(f"/process-recipes/{pr['process_recipe_id']}/config", headers=other, json=pr_cfg)
     assert res.status_code == 403
     assert (await client.delete(f"/modules/{mod['module_id']}", headers=other)).status_code == 403
 
     res = await client.post(f"/shares/equipment/{eid}", headers=me,
                             json={"principal_type": "user", "email": other_user.user_email, "permission": "edit"})
     assert res.status_code == 200
+    res = await client.put(f"/process-recipes/{pr['process_recipe_id']}/config", headers=other, json=pr_cfg)
+    assert res.status_code == 200, res.text
+    # A process recipe needs at least one process module of its equipment (02 §2.2).
     res = await client.put(f"/process-recipes/{pr['process_recipe_id']}/config", headers=other,
-                           json={"process_recipe_name": "P2", "user_added_process_modules": [], "process_time": {}})
-    assert res.status_code == 200
+                           json={**pr_cfg, "user_added_process_modules": []})
+    assert res.status_code == 422 and res.json()["errors"][0]["field"] == "user_added_process_modules"
+    res = await client.put(f"/process-recipes/{pr['process_recipe_id']}/config", headers=other,
+                           json={**pr_cfg, "user_added_process_modules": [ids["ll"]]})
+    assert res.status_code == 422 and res.json()["errors"][0]["field"] == "user_added_process_modules[0]"
 
     # Another user's flow may not reference my process recipe.
     theirs = (await client.post("/flow-recipes", headers=other, json={"flow_recipe_name": "Theirs"})).json()["data"]
@@ -70,21 +77,19 @@ async def test_equipment_config_cannot_capture_strangers_rows(client, test_user,
     mine = (await client.post("/modules", headers=me, json={"module_name": "PM", "module_type": "process_module"})).json()["data"]
     my_pr = (await client.post("/process-recipes", headers=me, json={"process_recipe_name": "P"})).json()["data"]
     eq = (await client.post("/equipment", headers=other, json={"equipment_name": "Thief"})).json()["data"]
-    res = await client.put(f"/equipment/{eq['equipment_id']}/config", headers=other, json={
-        "equipment_name": "Thief", "cluster_type": "single_cluster",
-        "modules": [{"module_id": mine["module_id"], "cluster": ["efem"]}], "timetables": {}})
+    theirs = await create_module_set(client, other)
+    res = await client.put(f"/equipment/{eq['equipment_id']}/config", headers=other,
+                           json=equipment_config("Thief", {**theirs, "pm": mine["module_id"]}))
     assert res.status_code == 422
-    res = await client.put(f"/equipment/{eq['equipment_id']}/config", headers=other, json={
-        "equipment_name": "Thief", "cluster_type": "single_cluster", "modules": [], "timetables": {},
-        "process_recipe_ids": [my_pr["process_recipe_id"]]})
+    res = await client.put(f"/equipment/{eq['equipment_id']}/config", headers=other,
+                           json=equipment_config("Thief", theirs, process_recipe_ids=[my_pr["process_recipe_id"]]))
     assert res.status_code == 422
     # Nothing was linked, so the stranger still has no access.
     assert (await client.get(f"/modules/{mine['module_id']}", headers=other)).status_code == 403
     assert (await client.get(f"/process-recipes/{my_pr['process_recipe_id']}", headers=other)).status_code == 403
     # Unknown ids are reported the same way as foreign ones.
-    res = await client.put(f"/equipment/{eq['equipment_id']}/config", headers=other, json={
-        "equipment_name": "Thief", "cluster_type": "single_cluster", "modules": [], "timetables": {},
-        "process_recipe_ids": [str(uuid.uuid4())]})
+    res = await client.put(f"/equipment/{eq['equipment_id']}/config", headers=other,
+                           json=equipment_config("Thief", theirs, process_recipe_ids=[str(uuid.uuid4())]))
     assert res.status_code == 200  # dangling references are ignored, as before
 
 
@@ -92,9 +97,9 @@ async def test_equipment_config_cannot_capture_strangers_rows(client, test_user,
 async def test_generated_model_name_is_sanitised(client, test_user):
     me = bearer(test_user)
     eq = (await client.post("/equipment", headers=me, json={"equipment_name": "../../etc/evil"})).json()["data"]
-    res = await client.put(f"/equipment/{eq['equipment_id']}/config", headers=me, json={
-        "equipment_name": "../../etc/evil", "cluster_type": "single_cluster", "modules": [], "timetables": {}})
-    assert res.status_code == 200
+    res = await client.put(f"/equipment/{eq['equipment_id']}/config", headers=me,
+                           json=equipment_config("../../etc/evil", await create_module_set(client, me)))
+    assert res.status_code == 200, res.text
     res = await client.post(f"/equipment/{eq['equipment_id']}/generate", headers=me)
     assert res.status_code == 200, res.text
     assert res.json()["data"]["eqp_model"] == "etc_evil"

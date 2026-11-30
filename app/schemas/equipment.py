@@ -7,8 +7,13 @@ from pydantic import BaseModel, ConfigDict, Field
 SaveStatus = Literal['saved_temporarily', 'complete', 'deleted']
 
 
+ClusterType = Literal['single_cluster', 'dual_cluster']
+
+
 class EquipmentCreate(BaseModel):
     equipment_name: str = Field(..., min_length=1, max_length=255)
+    # Written into the initial config; the module layout must match it on save (design doc 02 §2.1).
+    cluster_type: ClusterType = 'single_cluster'
 
 
 class EquipmentRead(BaseModel):

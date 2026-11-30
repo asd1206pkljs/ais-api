@@ -1,4 +1,8 @@
+import re
+
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_current_user, get_db, require_internal
@@ -9,9 +13,14 @@ from app.schemas.common import APIResponse
 from app.schemas.job import (
     JobAccessUserRequest,
     JobAdminRead,
+    JobCancelResult,
     JobClaimRequest,
     JobCreate,
+    JobEventRead,
+    JobLogsRead,
+    JobMetrics,
     JobRead,
+    JobResultFile,
     JobStatusUpdate,
     JobUpdate,
 )
@@ -21,6 +30,7 @@ from app.services.job_service import JobService
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 _repo = JobRepository()
+_SAFE_FILENAME = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 def _get_service() -> JobService:
@@ -187,6 +197,84 @@ async def get_job_result_episode_logs(
     return APIResponse.ok(job_result_service.get_episode_logs(result_path, ep_name))
 
 
+@router.get("/{job_id}/events", response_model=APIResponse[list[JobEventRead]])
+@limiter.limit("60/minute")
+async def get_job_events(
+    request: Request,
+    job_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserRead = Depends(get_current_user),
+):
+    """Lifecycle events (created, assigned, started, ...), newest first."""
+    return APIResponse.ok(await _get_service().events(db, job_id, current_user.user_id))
+
+
+@router.get("/{job_id}/logs", response_model=APIResponse[JobLogsRead])
+@limiter.limit("60/minute")
+async def get_job_logs(
+    request: Request,
+    job_id: int,
+    tail: int = Query(500, ge=1, le=5000),
+    db: AsyncSession = Depends(get_db),
+    current_user: UserRead = Depends(get_current_user),
+):
+    """Last `tail` lines of the agent log."""
+    return APIResponse.ok(await _get_service().logs(db, job_id, current_user.user_id, tail))
+
+
+@router.get("/{job_id}/results/metrics", response_model=APIResponse[JobMetrics])
+@limiter.limit("60/minute")
+async def get_job_result_metrics(
+    request: Request,
+    job_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserRead = Depends(get_current_user),
+):
+    """summary.csv digest: row count, last row, best row by reward, columns."""
+    result_path = await _get_service().get_result_path(db, job_id, current_user.user_id)
+    return APIResponse.ok(await run_in_threadpool(job_result_service.get_metrics, result_path))
+
+
+@router.get("/{job_id}/results/files", response_model=APIResponse[list[JobResultFile]])
+@limiter.limit("60/minute")
+async def list_job_result_files(
+    request: Request,
+    job_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserRead = Depends(get_current_user),
+):
+    result_path = await _get_service().get_result_path(db, job_id, current_user.user_id)
+    return APIResponse.ok(await run_in_threadpool(job_result_service.list_files, result_path))
+
+
+@router.get("/{job_id}/results/model")
+@limiter.limit("30/minute")
+async def download_job_model(
+    request: Request,
+    job_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserRead = Depends(get_current_user),
+):
+    """Download the newest checkpoint (.pt) of the job (404 when none)."""
+    result_path = await _get_service().get_result_path(db, job_id, current_user.user_id)
+    path = await run_in_threadpool(job_result_service.latest_checkpoint, result_path)
+    safe_name = _SAFE_FILENAME.sub("_", path.name)[:120] or "model.pt"
+    return FileResponse(path, media_type="application/octet-stream", filename=f"job{job_id}-{safe_name}")
+
+
+@router.get("/{job_id}/results/validation", response_model=APIResponse[dict])
+@limiter.limit("60/minute")
+async def get_job_validation(
+    request: Request,
+    job_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserRead = Depends(get_current_user),
+):
+    """validation.json of a kind=validate job."""
+    result_path = await _get_service().get_result_path(db, job_id, current_user.user_id)
+    return APIResponse.ok(await run_in_threadpool(job_result_service.get_validation, result_path))
+
+
 @router.put("/{job_id}", response_model=APIResponse[JobRead])
 @limiter.limit("60/minute")
 async def update_job(
@@ -201,7 +289,19 @@ async def update_job(
     return APIResponse.ok(job)
 
 
-@router.post("/{job_id}/request-cancel", response_model=APIResponse[dict])
+@router.post("/{job_id}/cancel", response_model=APIResponse[JobCancelResult])
+@limiter.limit("60/minute")
+async def cancel_job(
+    request: Request,
+    job_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserRead = Depends(get_current_user),
+):
+    """pending/assigned -> cancelled with refund; training -> cancel requested (no refund)."""
+    return APIResponse.ok(await _get_service().cancel(db, job_id, current_user.user_id))
+
+
+@router.post("/{job_id}/request-cancel", response_model=APIResponse[JobCancelResult])
 @limiter.limit("60/minute")
 async def request_cancel_job(
     request: Request,
@@ -209,9 +309,8 @@ async def request_cancel_job(
     db: AsyncSession = Depends(get_db),
     current_user: UserRead = Depends(get_current_user),
 ):
-    svc = _get_service()
-    result = await svc.request_cancel(db, job_id, current_user.user_id)
-    return APIResponse.ok(result)
+    """Legacy alias of POST /jobs/{id}/cancel (same behaviour and payload)."""
+    return APIResponse.ok(await _get_service().request_cancel(db, job_id, current_user.user_id))
 
 
 @router.post("/{job_id}/resume", response_model=APIResponse[dict])

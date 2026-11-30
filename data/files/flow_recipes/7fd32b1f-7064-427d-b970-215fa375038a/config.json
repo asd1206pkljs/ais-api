@@ -1,0 +1,34 @@
+{
+  "flow_recipe_name": "TEST-Flow-A",
+  "num_process_steps": 1,
+  "process_recipe_steps": [
+    {
+      "step": 1,
+      "process_recipe_id": "30d2935f-81e3-40c7-adc8-d092d20f4a96"
+    }
+  ],
+  "module_sequence": [
+    [
+      "207",
+      "208"
+    ],
+    [
+      "209"
+    ],
+    [
+      "210",
+      "211"
+    ],
+    [
+      "214"
+    ],
+    [
+      "210",
+      "211"
+    ],
+    [
+      "207",
+      "208"
+    ]
+  ]
+}

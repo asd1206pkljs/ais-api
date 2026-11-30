@@ -6,13 +6,21 @@ from app.enums import ResourceType
 from app.enums import audit_action as act
 from app.exceptions import NotFoundError, ValidationError
 from app.models.flow_recipe import FlowRecipe
+from app.repositories.equipment_repository import EquipmentRepository
 from app.repositories.flow_recipe_repository import FlowRecipeRepository
+from app.repositories.module_repository import ModuleRepository
 from app.repositories.process_recipe_repository import ProcessRecipeRepository
 from app.schemas.common import PaginationMeta
 from app.schemas.flow_recipe import FlowRecipeCreate, FlowRecipeRead, FlowRecipeUpdate
 from app.schemas.flow_recipe_config import FlowRecipeConfig
 from app.services.access import AccessPolicy, access_policy
 from app.services.audit_service import AuditService, audit
+from app.services.config_validation import (
+    equipment_module_types,
+    parse_module_sequence,
+    raise_if_invalid,
+    validate_flow_recipe_config,
+)
 from app.services.file_storage_service import FileStorageService, file_storage
 from app.services.recipe_access import LinkedResourceGuard
 from app.services.sharing_service import SharingService
@@ -34,11 +42,17 @@ class FlowRecipeService:
         access: AccessPolicy = access_policy,
         audit_svc: AuditService = audit,
         sharing: SharingService | None = None,
+        module_repo: ModuleRepository | None = None,
+        equipment_repo: EquipmentRepository | None = None,
+        validator=validate_flow_recipe_config,
     ):
         self._repo = repo
         self._process_repo = process_recipe_repo
         self._storage = storage
         self._access = access
+        self._module_repo = module_repo or ModuleRepository()
+        self._equipment_repo = equipment_repo or EquipmentRepository()
+        self._validator = validator
         self._guard = LinkedResourceGuard(RTYPE, "flow_recipe_id", access)
         self._audit = audit_svc
         self._sharing = sharing or SharingService(access=access, audit_svc=audit_svc)
@@ -66,6 +80,35 @@ class FlowRecipeService:
                 recipe.owner_id, recipe.equipment_id, user_id,
             ):
                 raise ValidationError(f"ProcessRecipe '{step.process_recipe_id}' not found")
+
+    async def _config_issues(self, session: AsyncSession, recipe: FlowRecipe, cfg: dict) -> list:
+        """Design doc 02 §2.2: resolve module types, the equipment layout (when
+        attached) and the process modules assigned by the step recipes."""
+        known: set[str] = set()
+        assigned: set[int] = set()
+        for step in cfg.get("process_recipe_steps", []):
+            pr_id = str(step.get("process_recipe_id"))
+            try:
+                row = await self._process_repo.find_by_id(session, uuid.UUID(pr_id))
+            except ValueError:
+                continue
+            if row is None:
+                continue
+            known.add(pr_id)
+            pr_cfg = self._storage.read_json(row.process_recipe_path)
+            assigned.update(m for m in pr_cfg.get("user_added_process_modules", []) if isinstance(m, int))
+        sequence, _ = parse_module_sequence(cfg)
+        ids = sorted({mid for step in sequence for mid in step})
+        rows = await self._module_repo.find_by_ids(session, ids) if ids else []
+        types = {row.module_id: row.module_type for row in rows}
+        equipment_cfg: dict | None = None
+        if recipe.equipment_id is not None:
+            equipment = await self._equipment_repo.find_by_id(session, recipe.equipment_id)
+            if equipment is not None and equipment.save_status != "deleted":
+                equipment_cfg = self._storage.read_json(equipment.equipment_configuration_file_path)
+                types = {**{k: v for k, v in equipment_module_types(equipment_cfg).items() if v}, **types}
+        return self._validator(cfg, known_process_recipe_ids=known, module_types=types,
+                               equipment=equipment_cfg, assigned_pm_ids=assigned)
 
     async def create(self, session: AsyncSession, user_id: uuid.UUID, data: FlowRecipeCreate) -> FlowRecipeRead:
         recipe_id = uuid.uuid4()
@@ -118,7 +161,9 @@ class FlowRecipeService:
         recipe = await self._load(session, recipe_id)
         await self._guard.require_edit(session, recipe, user_id)
         await self._validate_process_recipe_ids(session, config, user_id)
-        self._storage.write_json(recipe.flow_recipe_path, config.model_dump())
+        cfg = config.model_dump()
+        raise_if_invalid(await self._config_issues(session, recipe, cfg), "Flow recipe configuration is invalid")
+        self._storage.write_json(recipe.flow_recipe_path, cfg)
         await self._audit.record(session, act.RESOURCE_UPDATED, resource_type=RTYPE, resource_id=recipe_id,
                                  details={"part": "config"})
         return config

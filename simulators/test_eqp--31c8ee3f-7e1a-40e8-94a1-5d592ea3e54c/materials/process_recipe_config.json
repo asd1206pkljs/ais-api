@@ -1,0 +1,13 @@
+[
+    {
+        "name": "process_recipe0",
+        "display_name": "recipe A",
+        "process_modules": [
+            "process_module2",
+            "process_module3",
+            "process_module1",
+            "process_module0"
+        ],
+        "process_time_table": "materials/timetables/process_recipe0.json"
+    }
+]

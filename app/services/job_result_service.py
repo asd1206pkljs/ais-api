@@ -7,6 +7,7 @@ frontend charts consume an identical shape.
 """
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -89,3 +90,80 @@ def get_episode_logs(result_path: str | None, ep_name: str) -> list[dict]:
         df.loc[df.wafer_id.isna(), "wafer_id"] = -1
         df["wafer_id"] = df["wafer_id"].astype(int)
     return df.fillna("").to_dict(orient="records")
+
+
+# --- distributed-training result endpoints (design doc 03 §6) ----------------------------
+
+_REWARD_COLUMNS = ("rewards", "reward", "mean_reward")
+MAX_SUMMARY_BYTES = 64 * 1024 * 1024
+
+
+def get_metrics(result_path: str | None) -> dict:
+    """summary.csv digest: row count, last row, best row by the reward column, columns.
+    A job without results yet yields an empty digest instead of an error."""
+    empty = {"rows": 0, "last": None, "best": None, "columns": []}
+    if not result_path:
+        return empty
+    path = Path(result_path) / "summary.csv"
+    if not path.exists():
+        return empty
+    if path.stat().st_size > MAX_SUMMARY_BYTES:
+        raise ValidationError("summary.csv is too large to summarise")
+    try:
+        df = pd.read_csv(path)
+    except (OSError, ValueError):
+        return empty
+    if df.empty:
+        return {**empty, "columns": [str(c) for c in df.columns]}
+    records = json.loads(df.fillna(0).to_json(orient="records"))
+    reward_col = next((c for c in _REWARD_COLUMNS if c in df.columns), None)
+    best = records[-1]
+    if reward_col is not None:
+        best = records[int(df[reward_col].fillna(float("-inf")).astype(float).idxmax())]
+    return {"rows": len(records), "last": records[-1], "best": best, "columns": [str(c) for c in df.columns]}
+
+
+def list_files(result_path: str | None, limit: int = 5000) -> list[dict]:
+    """Every regular file under result_path (relative posix paths, sorted)."""
+    if not result_path:
+        return []
+    root = Path(result_path)
+    if not root.is_dir():
+        return []
+    out: list[dict] = []
+    for path in sorted(p for p in root.rglob("*") if p.is_file() and not p.is_symlink()):
+        stat = path.stat()
+        out.append({
+            "path": path.relative_to(root).as_posix(),
+            "bytes": stat.st_size,
+            "modified_at": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc),
+        })
+        if len(out) >= limit:
+            break
+    return out
+
+
+def latest_checkpoint(result_path: str | None) -> Path:
+    """Newest `.pt` under the bundle (checkpoints/ preferred); 404 when none."""
+    root = _bundle_dir(result_path)
+    candidates = [p for p in root.rglob("*.pt") if p.is_file() and not p.is_symlink()]
+    if not candidates:
+        raise NotFoundError("JobResult", "no checkpoint found")
+    in_checkpoints = [p for p in candidates if "checkpoints" in p.relative_to(root).parts]
+    pool = in_checkpoints or candidates
+    return max(pool, key=lambda p: (p.stat().st_mtime, p.name))
+
+
+def get_validation(result_path: str | None) -> dict:
+    """validation.json written by a kind=validate job (design doc 03 §10)."""
+    path = _bundle_dir(result_path) / "validation.json"
+    if not path.exists():
+        raise NotFoundError("JobResult", "validation.json not found")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
+        raise ValidationError("validation.json is not readable") from e
+    if not isinstance(data, dict):
+        raise ValidationError("validation.json must contain an object")
+    return data

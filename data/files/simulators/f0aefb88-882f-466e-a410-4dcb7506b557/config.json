@@ -1,0 +1,952 @@
+{
+  "selected_flow_recipe_ids": [
+    "7fd32b1f-7064-427d-b970-215fa375038a"
+  ],
+  "module_time_configs": {
+    "207": {
+      "moduleId": "207",
+      "moduleType": "loadport",
+      "hasDoor": false,
+      "door": {
+        "useTimeTable": false,
+        "fixedOpenTime": "",
+        "fixedCloseTime": "",
+        "csvFileName": null
+      }
+    },
+    "208": {
+      "moduleId": "208",
+      "moduleType": "loadport",
+      "hasDoor": false,
+      "door": {
+        "useTimeTable": false,
+        "fixedOpenTime": "",
+        "fixedCloseTime": "",
+        "csvFileName": null
+      }
+    },
+    "209": {
+      "moduleId": "209",
+      "moduleType": "aligner",
+      "alignTime": {
+        "210": {
+          "useTimeTable": false,
+          "fixedTime": "5",
+          "csvFileName": null
+        },
+        "211": {
+          "useTimeTable": false,
+          "fixedTime": "5",
+          "csvFileName": null
+        }
+      },
+      "hasDoor": false,
+      "door": {
+        "useTimeTable": false,
+        "fixedOpenTime": "",
+        "fixedCloseTime": "",
+        "csvFileName": null
+      }
+    },
+    "210": {
+      "moduleId": "210",
+      "moduleType": "loadlock",
+      "pumpTime": {
+        "useTimeTable": false,
+        "fixedTime": "10",
+        "csvFileName": null
+      },
+      "ventTime": {
+        "useTimeTable": false,
+        "fixedTime": "10",
+        "csvFileName": null
+      },
+      "doorPumped": {
+        "useTimeTable": false,
+        "fixedOpenTime": "2",
+        "fixedCloseTime": "2",
+        "csvFileName": null
+      },
+      "doorVented": {
+        "useTimeTable": false,
+        "fixedOpenTime": "2",
+        "fixedCloseTime": "2",
+        "csvFileName": null
+      }
+    },
+    "211": {
+      "moduleId": "211",
+      "moduleType": "loadlock",
+      "pumpTime": {
+        "useTimeTable": false,
+        "fixedTime": "10",
+        "csvFileName": null
+      },
+      "ventTime": {
+        "useTimeTable": false,
+        "fixedTime": "10",
+        "csvFileName": null
+      },
+      "doorPumped": {
+        "useTimeTable": false,
+        "fixedOpenTime": "2",
+        "fixedCloseTime": "2",
+        "csvFileName": null
+      },
+      "doorVented": {
+        "useTimeTable": false,
+        "fixedOpenTime": "2",
+        "fixedCloseTime": "2",
+        "csvFileName": null
+      }
+    },
+    "212": {
+      "moduleId": "212",
+      "moduleType": "robot",
+      "moveTimes": {
+        "207__208": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "207__209": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "207__210": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "207__211": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "208__207": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "208__209": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "208__210": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "208__211": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "209__207": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "209__208": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "209__210": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "209__211": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "210__207": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "210__208": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "210__209": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "210__211": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "211__207": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "211__208": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "211__209": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "211__210": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        }
+      },
+      "getTimes": {
+        "207": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "208": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "209": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "210": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "211": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        }
+      },
+      "putTimes": {
+        "207": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "208": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "209": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "210": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "211": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        }
+      }
+    },
+    "213": {
+      "moduleId": "213",
+      "moduleType": "robot",
+      "moveTimes": {
+        "210__211": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "210__214": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "210__215": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "210__216": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "210__217": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "211__210": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "211__214": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "211__215": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "211__216": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "211__217": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "214__210": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "214__211": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "214__215": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "214__216": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "214__217": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "215__210": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "215__211": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "215__214": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "215__216": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "215__217": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "216__210": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "216__211": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "216__214": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "216__215": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "216__217": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "217__210": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "217__211": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "217__214": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "217__215": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        },
+        "217__216": {
+          "sameTimeRegardlessOfWafer": true,
+          "withWafer": {
+            "useTimeTable": false,
+            "fixedTime": "3",
+            "csvFileName": null
+          },
+          "withoutWafer": {
+            "useTimeTable": false,
+            "fixedTime": "",
+            "csvFileName": null
+          }
+        }
+      },
+      "getTimes": {
+        "210": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "211": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "214": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "215": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "216": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "217": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        }
+      },
+      "putTimes": {
+        "210": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "211": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "214": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "215": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "216": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        },
+        "217": {
+          "useTimeTable": false,
+          "fixedTime": "2",
+          "csvFileName": null
+        }
+      }
+    },
+    "214": {
+      "moduleId": "214",
+      "moduleType": "process_module",
+      "door": {
+        "useTimeTable": false,
+        "fixedOpenTime": "2",
+        "fixedCloseTime": "2",
+        "csvFileName": null
+      },
+      "processTimesPerRecipe": {
+        "30d2935f-81e3-40c7-adc8-d092d20f4a96": {
+          "useTimeTable": false,
+          "fixedTime": "60",
+          "csvFileName": null
+        }
+      }
+    },
+    "215": {
+      "moduleId": "215",
+      "moduleType": "process_module",
+      "door": {
+        "useTimeTable": false,
+        "fixedOpenTime": "2",
+        "fixedCloseTime": "2",
+        "csvFileName": null
+      },
+      "processTimesPerRecipe": {
+        "30d2935f-81e3-40c7-adc8-d092d20f4a96": {
+          "useTimeTable": false,
+          "fixedTime": "60",
+          "csvFileName": null
+        }
+      }
+    },
+    "216": {
+      "moduleId": "216",
+      "moduleType": "process_module",
+      "door": {
+        "useTimeTable": false,
+        "fixedOpenTime": "2",
+        "fixedCloseTime": "2",
+        "csvFileName": null
+      },
+      "processTimesPerRecipe": {
+        "30d2935f-81e3-40c7-adc8-d092d20f4a96": {
+          "useTimeTable": false,
+          "fixedTime": "60",
+          "csvFileName": null
+        }
+      }
+    },
+    "217": {
+      "moduleId": "217",
+      "moduleType": "process_module",
+      "door": {
+        "useTimeTable": false,
+        "fixedOpenTime": "2",
+        "fixedCloseTime": "2",
+        "csvFileName": null
+      },
+      "processTimesPerRecipe": {
+        "30d2935f-81e3-40c7-adc8-d092d20f4a96": {
+          "useTimeTable": false,
+          "fixedTime": "60",
+          "csvFileName": null
+        }
+      }
+    }
+  }
+}

@@ -92,8 +92,11 @@ class EqpModelGenerator:
         equipment_config: dict,
         flow_recipe_configs: list[dict],
         process_recipe_configs: list[dict],
+        seed: str | int | None = None,
     ):
         self.equipment_config = equipment_config
+        # lot_history sampling is seeded (simulator id) so generation is reproducible.
+        self._rng = random.Random(seed)
         self.flow_recipe_configs = flow_recipe_configs
         self.process_recipe_configs = process_recipe_configs
 
@@ -305,14 +308,20 @@ class EqpModelGenerator:
         self._gen_actions(out)
 
     def _gen_env_config(self, out: Path, eqp_name: str) -> None:
-        _write_json(out / "env_config.json", {
+        env: dict = {
             "eqp_name": eqp_name,
             "use_same_recipe_in_lot": True,
             "num_loadports": len(self._by_type("loadport")),
             "num_loadlocks": len(self._by_type("loadlock")),
             "max_wafer_count": MAX_WAFER_COUNT,
             "max_proceed_time": 10,
-        })
+        }
+        # Informational for the engine (design doc 02 §1): it derives the topology
+        # from the modules and only cross-checks this against its transfer modules.
+        cluster_type = self.equipment_config.get("cluster_type")
+        if cluster_type:
+            env["cluster_type"] = cluster_type
+        _write_json(out / "env_config.json", env)
 
     def _gen_transfer_modules(self, out: Path) -> None:
         cluster_static: dict[str, list[str]] = defaultdict(list)
@@ -704,7 +713,7 @@ class EqpModelGenerator:
     def _gen_lot_history(self, out: Path) -> None:
         flows = [f"flow_recipe{i}" for i in range(len(self.flow_recipe_configs))] or ["flow_recipe0"]
         _write_json(out / "materials" / "lot_history.json", [
-            {"name": f"LOT{i + 1}", "flow_recipe": random.choice(flows), "wafer_count": MAX_WAFER_COUNT}
+            {"name": f"LOT{i + 1}", "flow_recipe": self._rng.choice(flows), "wafer_count": MAX_WAFER_COUNT}
             for i in range(LOT_HISTORY_SIZE)
         ])
 

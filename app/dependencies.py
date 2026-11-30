@@ -9,6 +9,7 @@ from app.config import settings
 from app.database import get_async_session
 from app.enums import UserStatus
 from app.exceptions import AuthenticationError, AuthorizationError
+from app.models.training_server import TrainingServer
 from app.models.user import User
 from app.repositories.revoked_token_repository import RevokedTokenRepository
 from app.repositories.user_repository import UserRepository
@@ -16,6 +17,7 @@ from app.schemas.user import UserRead
 from app.services.access import is_admin_user
 from app.services.audit_context import SYSTEM, Actor, set_actor
 from app.services.auth_service import decode_access_token
+from app.services.server_service import ServerService
 from app.services.token_revocation_service import TokenRevocationService
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
@@ -100,6 +102,19 @@ async def get_internal_or_user(
     if raw is None:
         raise AuthenticationError("Not authenticated")
     return (await authenticate_token(raw, db)).user_id
+
+
+async def require_server(
+    x_server_id: str | None = Header(default=None, alias="X-Server-Id"),
+    x_server_key: str | None = Header(default=None, alias="X-Server-Key"),
+    db: AsyncSession = Depends(get_db),
+) -> TrainingServer:
+    """Training-agent authentication (design doc 03 §4): the server must exist,
+    be active and present the key whose sha256 matches the stored hash. The
+    audit actor becomes `server:<name>` (actor_id = server id)."""
+    server = await ServerService().authenticate(db, x_server_id, x_server_key)
+    set_actor(Actor(user_id=server.server_id, email=f"server:{server.name}", actor_type="server"))
+    return server
 
 
 async def require_internal(

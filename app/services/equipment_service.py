@@ -14,6 +14,7 @@ from app.schemas.equipment import EquipmentCreate, EquipmentRead, EquipmentUpdat
 from app.schemas.equipment_config import EquipmentConfig
 from app.services.access import AccessPolicy, access_policy
 from app.services.audit_service import AuditService, audit
+from app.services.config_validation import raise_if_invalid, validate_equipment_config
 from app.services.file_storage_service import FileStorageService, file_storage
 from app.services.sharing_service import SharingService
 
@@ -41,9 +42,11 @@ class EquipmentService:
         access: AccessPolicy = access_policy,
         sharing: SharingService | None = None,
         audit_svc: AuditService = audit,
+        validator=validate_equipment_config,
     ):
         self._repo = repo
         self._storage = storage
+        self._validator = validator
         self._module_repo = module_repo or ModuleRepository()
         self._process_repo = process_recipe_repo or ProcessRecipeRepository()
         self._flow_repo = flow_recipe_repo or FlowRecipeRepository()
@@ -126,6 +129,14 @@ class EquipmentService:
         await self._module_repo.sync_equipment_link(
             session, equipment.equipment_id, module_ids, equipment.owner_id)  # commits
 
+    async def _validate_layout(self, session: AsyncSession, cfg: dict) -> None:
+        """Design doc 02 §2.1, applied on every config save. Entries without a
+        module_type get it from the modules table."""
+        ids = [m["module_id"] for m in cfg.get("modules", []) if isinstance(m.get("module_id"), int)]
+        rows = await self._module_repo.find_by_ids(session, ids) if ids else []
+        types = {row.module_id: row.module_type for row in rows if isinstance(row.module_type, str)}
+        raise_if_invalid(self._validator(cfg, types), "Equipment configuration is invalid")
+
     async def _viewable(self, session: AsyncSession, rtype: str, id_attr: str, row, user_id: uuid.UUID) -> bool:
         return await self._access.can_view_linked(
             session, rtype, getattr(row, id_attr), row.owner_id, row.equipment_id, user_id)
@@ -149,7 +160,7 @@ class EquipmentService:
         rel_path = self._storage.equipment_path(equipment_id)
         abs_path = self._storage.write_json(rel_path, {
             "equipment_name": data.equipment_name,
-            "cluster_type": "single_cluster",
+            "cluster_type": data.cluster_type,
             "modules": [],
             "timetables": {},
         })
@@ -301,8 +312,10 @@ class EquipmentService:
         equipment = await self._load(session, equipment_id)
         if not await self._can_edit(session, equipment, user_id):
             raise AuthorizationError()
-        await self._authorize_children(session, equipment, config.model_dump(), user_id)
-        self._storage.write_json(equipment.equipment_configuration_file_path, config.model_dump())
+        cfg = config.model_dump()
+        await self._authorize_children(session, equipment, cfg, user_id)
+        await self._validate_layout(session, cfg)
+        self._storage.write_json(equipment.equipment_configuration_file_path, cfg)
         await self._link_children(session, equipment, config)
         await self._audit.record(session, act.RESOURCE_UPDATED, resource_type=RTYPE, resource_id=equipment_id,
                                  details={"part": "config"})
